@@ -2,44 +2,33 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, Notifiable;
 
-    // Colonnes que l'on peut remplir via create() ou update()
     protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'role', // admin, directeur, donateur
+        'name','email','password','phone','role',
+        'status','rejection_reason','avatar','locale','adresse','Wilaya','cin','qr_token'
     ];
 
-    // Colonnes à cacher
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+    protected $hidden = ['password','remember_token'];
 
-    // Type de colonnes
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-    ];
+    protected $casts = ['email_verified_at' => 'datetime'];
 
-    // Un directeur a plusieurs publications
-    public function publications()
-    {
-        return $this->hasMany(Publication::class);
-    }
+    // --- Rôles ---
+    public function isSuperAdmin(): bool { return $this->role === 'super_admin'; }
+    public function isDirecteur(): bool  { return $this->role === 'directeur'; }
+    public function isDonateur(): bool   { return $this->role === 'donateur'; }
+    public function isAgent(): bool      { return $this->role === 'agent'; }     // ✅ AJOUTÉ
+    public function isApproved(): bool   { return $this->status === 'approved'; }
+    public function isPending(): bool    { return $this->status === 'pending'; }
 
-    // Un donateur a plusieurs dons
-    public function dons()
-    {
-        return $this->hasMany(Don::class);
-    }
+    // --- Relations ---
+    public function school()    { return $this->hasOne(School::class); }
+    public function donations() { return $this->hasMany(Don::class, 'donor_id'); }
+    public function dons()      { return $this->hasMany(Don::class, 'agent_id'); } // ✅ AJOUTÉ
 }
